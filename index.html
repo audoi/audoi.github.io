@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Living Print WebAR Demo</title>
+    <!-- Load A-Frame and MindAR Image Tracking -->
+    <script src="https://aframe.io"></script>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+      body { margin: 0; overflow: hidden; }
+      #scan-hint {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.75); color: #fff; padding: 10px 18px;
+        border-radius: 20px; font-family: sans-serif; font-size: 14px; z-index: 999;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scan-hint">Point camera at the flyer to activate AR</div>
+
+    <!-- Replace 'targets.mind' with your compiled flyer image file -->
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind; autoStart: true;"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+    >
+      <a-assets>
+        <!-- Preload your campaign pitch or property walkthrough video -->
+        <video id="promo-video" src="./pitch.mp4" preload="auto" loop="true" crossorigin="anonymous" playsinline webkit-playsinline></video>
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      
+      
+        
+        <!-- Floating Video Screen over the flyer -->
+        <a-video
+          src="#promo-video"
+          position="0 0.1 0.05"
+          width="1"
+          height="0.56"
+          rotation="0 0 0"
+        ></a-video>
+
+        <!-- 3D Call-to-Action Banner below the video -->
+        <a-plane position="0 -0.35 0.08" width="1" height="0.18" color="#006633">
+          <a-text
+            value="TAP TO INSPECT OR CALL AGENT"
+            align="center"
+            color="#FFFFFF"
+            width="2.2"
+            position="0 0 0.01"
+          ></a-text>
+        </a-plane>
+
+      
+    </a-scene>
+
+    <script>
+      // Automatically play video when the flyer is detected by the camera
+      const targetAnchor = document.querySelector('#target-anchor');
+      const promoVideo = document.querySelector('#promo-video');
+      const scanHint = document.querySelector('#scan-hint');
+
+      targetAnchor.addEventListener('targetFound', () => {
+        scanHint.style.display = 'none';
+        promoVideo.play();
+      });
+
+      targetAnchor.addEventListener('targetLost', () => {
+        scanHint.style.display = 'block';
+        promoVideo.pause();
+      });
+    </script>
+  </body>
+</html>
