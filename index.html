@@ -1,80 +1,144 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Living Print WebAR Demo</title>
-    <!-- Load A-Frame and MindAR Image Tracking -->
+    <title>Project 1 Million Souls</title>
+    <!-- A-Frame and MindAR image tracking -->
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
     <style>
-      body { margin: 0; overflow: hidden; }
-      #scan-hint {
-        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.75); color: #fff; padding: 10px 18px;
-        border-radius: 20px; font-family: sans-serif; font-size: 14px; z-index: 999;
+      body { margin: 0; overflow: hidden; font-family: sans-serif; background: #0b0b52; }
+      [hidden] { display: none !important; }
+      .btn {
+        display: block; box-sizing: border-box; padding: 15px 10px; border: 0; border-radius: 12px;
+        background: #ffcb05; color: #0b0b52; font: bold 17px sans-serif;
+        text-align: center; text-decoration: none; cursor: pointer;
       }
+      .btn.quiet { background: #0b0b52; color: #fff; }
+      #start {
+        position: fixed; inset: 0; z-index: 1000; padding: 24px; box-sizing: border-box; overflow: auto;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: linear-gradient(#5a1f33, #241052 42%, #0b0b52); color: #fff; text-align: center;
+      }
+      #start h1 { margin: 0 0 14px; font-size: 34px; line-height: 1.15; }
+      #start p { margin: 0 0 26px; max-width: 22em; font-size: 18px; line-height: 1.45; }
+      #start .btn { width: 100%; max-width: 320px; }
+      #start a.plain { margin-top: 22px; color: #fff; font-size: 16px; }
+      #scan-hint {
+        position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999;
+        box-sizing: border-box; width: max-content; max-width: 90vw; padding: 10px 18px;
+        border-radius: 20px; background: rgba(0, 0, 0, 0.75); color: #fff;
+        font-size: 15px; text-align: center;
+      }
+      #actions {
+        position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 999;
+        display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+      }
+      #actions .wide { grid-column: 1 / -1; }
+      #actions .quiet { font-size: 15px; }
+      #actions p { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 14px; }
+      #actions p a { display: inline-block; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.75); color: #fff; }
     </style>
   </head>
   <body>
-    <div id="scan-hint">Point camera at the flyer to activate AR</div>
+    <!-- The Start tap is what lets phones play the voice-over -->
+    <div id="start">
+      <h1>Project 1 Million Souls</h1>
+      <p id="start-text">Have the flyer in front of you, turn your sound on and allow the camera when your phone asks.</p>
+      <button id="start-button" class="btn" type="button">Start the camera</button>
+      <a class="plain" href="./pitch.mp4">No flyer? Watch the video</a>
+    </div>
 
-    <!-- Replace 'targets.mind' with your compiled flyer image file -->
+    <div id="scan-hint" hidden>Point your camera at the Project 1 Million Souls flyer</div>
+
+    <!-- Shown once the flyer has been found -->
+    <div id="actions" hidden>
+      <a class="btn wide" href="mailto:connect@nfeis.org?subject=I%20want%20to%20test%20the%20HeartilyS%20app&amp;body=Hello%2C%0A%0AI%20would%20like%20to%20help%20test%20the%20HeartilyS%20app.%0A%0AMy%20Google%20Play%20email%20address%20is%3A%20%0A">Join the app test</a>
+      <a class="btn quiet" href="https://www.nfeis.org">Our vision</a>
+      <a class="btn quiet" href="tel:+2349079793679">Call us</a>
+      <button id="sound" class="btn quiet" type="button">Mute</button>
+      <p><a href="https://play.google.com/store/apps/details?id=org.nfeis.heartilys">Already a tester? Open Google Play</a></p>
+    </div>
+
     <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; autoStart: true;"
+      mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no;"
       color-space="sRGB"
       renderer="colorManagement: true, physicallyCorrectLights"
       vr-mode-ui="enabled: false"
+      xr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
     >
       <a-assets>
-        <!-- Preload your campaign pitch or property walkthrough video -->
         <video id="promo-video" src="./pitch.mp4" preload="auto" loop="true" crossorigin="anonymous" playsinline webkit-playsinline></video>
       </a-assets>
 
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-      
-      
-        
       <a-entity id="target-anchor" mindar-image-target="targetIndex: 0">
-        <!-- Floating Video Screen over the flyer -->
-        <a-video
-          src="#promo-video"
-          position="0 0.1 0.05"
-          width="1"
-          height="0.56"
-          rotation="0 0 0"
-        ></a-video>
-
-        <!-- 3D Call-to-Action Banner below the video -->
-        <a-plane position="0 -0.35 0.08" width="1" height="0.18" color="#006633">
-          <a-text
-            value="TAP TO INSPECT OR CALL AGENT"
-            align="center"
-            color="#FFFFFF"
-            width="2.2"
-            position="0 0 0.01"
-          ></a-text>
-        </a-plane>
+        <a-video src="#promo-video" position="0 0 0.01" width="1" height="0.5625"></a-video>
       </a-entity>
-
-      
     </a-scene>
 
     <script>
-      // Automatically play video when the flyer is detected by the camera
-      const targetAnchor = document.querySelector('#target-anchor');
-      const promoVideo = document.querySelector('#promo-video');
-      const scanHint = document.querySelector('#scan-hint');
+      const $ = (selector) => document.querySelector(selector);
+      const scene = $('a-scene');
+      const video = $('#promo-video');
+      const sound = $('#sound');
+      let flyerVisible = false;
 
-      targetAnchor.addEventListener('targetFound', () => {
-        scanHint.style.display = 'none';
-        promoVideo.play();
+      function setMuted(muted) {
+        video.muted = muted;
+        sound.textContent = muted ? 'Unmute' : 'Mute';
+      }
+
+      // If the phone still refuses sound, play silently and offer Unmute
+      function playVideo() {
+        video.play().catch((error) => {
+          if (error.name !== 'NotAllowedError') return;
+          setMuted(true);
+          video.play().catch(() => {});
+        });
+      }
+
+      $('#start-button').addEventListener('click', () => {
+        // Playing briefly during the tap unlocks sound for later
+        video.play().then(() => {
+          if (flyerVisible) return;
+          video.pause();
+          video.currentTime = 0;
+        }).catch(() => {});
+
+        $('#start').hidden = true;
+        $('#scan-hint').hidden = false;
+        const startCamera = () => scene.systems['mindar-image-system'].start();
+        if (scene.hasLoaded) startCamera();
+        else scene.addEventListener('loaded', startCamera, { once: true });
       });
 
-      targetAnchor.addEventListener('targetLost', () => {
-        scanHint.style.display = 'block';
-        promoVideo.pause();
+      scene.addEventListener('arError', () => {
+        $('#start-text').textContent = 'The camera could not start. Allow the camera for this site in your browser settings, then reload this page.';
+        $('#start-button').hidden = true;
+        $('#scan-hint').hidden = true;
+        $('#start').hidden = false;
+      });
+
+      sound.addEventListener('click', () => {
+        setMuted(!video.muted);
+        if (flyerVisible) playVideo();
+      });
+
+      $('#target-anchor').addEventListener('targetFound', () => {
+        flyerVisible = true;
+        $('#scan-hint').hidden = true;
+        $('#actions').hidden = false;
+        playVideo();
+      });
+
+      $('#target-anchor').addEventListener('targetLost', () => {
+        flyerVisible = false;
+        $('#scan-hint').hidden = false;
+        video.pause();
       });
     </script>
   </body>
