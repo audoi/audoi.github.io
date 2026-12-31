@@ -24,6 +24,7 @@
       #start h1 { margin: 0 0 14px; font-size: 34px; line-height: 1.15; }
       #start p { margin: 0 0 26px; max-width: 22em; font-size: 18px; line-height: 1.45; }
       #start .btn { width: 100%; max-width: 320px; }
+      .btn:disabled { opacity: 0.6; }
       #start a.plain { margin-top: 22px; color: #fff; font-size: 16px; }
       #scan-hint {
         position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999;
@@ -31,6 +32,12 @@
         border-radius: 20px; background: rgba(0, 0, 0, 0.75); color: #fff;
         font-size: 15px; text-align: center;
       }
+      #promo-video {
+        position: fixed; left: 0; top: 45%; width: 100%; transform: translateY(-50%);
+        z-index: 998; opacity: 0; pointer-events: none;
+      }
+      #promo-video.flat { opacity: 1; }
+      #rescan { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999; padding: 12px 20px; }
       #actions {
         position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 999;
         display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
@@ -46,9 +53,14 @@
     <div id="start">
       <h1>Project 1 Million Souls</h1>
       <p id="start-text">Have the flyer in front of you, turn your sound on and allow the camera when your phone asks.</p>
-      <button id="start-button" class="btn" type="button">Start the camera</button>
+      <button id="start-button" class="btn" type="button" disabled>Loading the video…</button>
       <a class="plain" href="./pitch.mp4">No flyer? Watch the video</a>
     </div>
+
+    <!-- Shown on the flyer while it is tracked, and flat on the screen when it is not -->
+    <video id="promo-video" loop playsinline webkit-playsinline></video>
+
+    <button id="rescan" class="btn" type="button" hidden>Scan the flyer again</button>
 
     <div id="scan-hint" hidden>Point your camera at the Project 1 Million Souls flyer</div>
 
@@ -62,17 +74,13 @@
     </div>
 
     <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no;"
+      mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; missTolerance: 10;"
       color-space="sRGB"
-      renderer="colorManagement: true, physicallyCorrectLights"
+      renderer="colorManagement: true; antialias: false"
       vr-mode-ui="enabled: false"
       xr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
     >
-      <a-assets>
-        <video id="promo-video" src="./pitch.mp4" preload="auto" loop="true" crossorigin="anonymous" playsinline webkit-playsinline></video>
-      </a-assets>
-
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
       <a-entity id="target-anchor" mindar-image-target="targetIndex: 0">
@@ -85,7 +93,23 @@
       const scene = $('a-scene');
       const video = $('#promo-video');
       const sound = $('#sound');
-      let flyerVisible = false;
+      const arSystem = () => scene.systems['mindar-image-system'];
+      let started = false; // true once the flyer has been found for the first time
+      let flatTimer, restTimer;
+
+      // Download the whole video first, so a slow connection cannot interrupt it
+      function videoReady(src) {
+        video.src = src;
+        $('#start-button').textContent = 'Start the camera';
+        $('#start-button').disabled = false;
+      }
+      fetch('./pitch.mp4')
+        .then((response) => {
+          if (!response.ok) throw new Error(response.status);
+          return response.blob();
+        })
+        .then((blob) => videoReady(URL.createObjectURL(blob)))
+        .catch(() => videoReady('./pitch.mp4'));
 
       function setMuted(muted) {
         video.muted = muted;
@@ -104,14 +128,14 @@
       $('#start-button').addEventListener('click', () => {
         // Playing briefly during the tap unlocks sound for later
         video.play().then(() => {
-          if (flyerVisible) return;
+          if (started) return;
           video.pause();
           video.currentTime = 0;
         }).catch(() => {});
 
         $('#start').hidden = true;
         $('#scan-hint').hidden = false;
-        const startCamera = () => scene.systems['mindar-image-system'].start();
+        const startCamera = () => arSystem().start();
         if (scene.hasLoaded) startCamera();
         else scene.addEventListener('loaded', startCamera, { once: true });
       });
@@ -125,20 +149,49 @@
 
       sound.addEventListener('click', () => {
         setMuted(!video.muted);
-        if (flyerVisible) playVideo();
+        if (started) playVideo();
       });
+
+      // Stop looking for the flyer after a while, so the phone only has to play the video
+      function restAfter(ms) {
+        clearTimeout(restTimer);
+        restTimer = setTimeout(() => {
+          arSystem().pause(true);
+          $('#scan-hint').hidden = true;
+          $('#rescan').hidden = false;
+        }, ms);
+      }
 
       $('#target-anchor').addEventListener('targetFound', () => {
-        flyerVisible = true;
+        clearTimeout(flatTimer);
+        clearTimeout(restTimer);
+        started = true;
+        video.classList.remove('flat');
         $('#scan-hint').hidden = true;
+        $('#rescan').hidden = true;
         $('#actions').hidden = false;
-        playVideo();
+        if (video.paused) playVideo();
       });
 
+      // Losing the flyer never pauses the video: it moves flat onto the screen instead
       $('#target-anchor').addEventListener('targetLost', () => {
-        flyerVisible = false;
+        clearTimeout(flatTimer);
+        flatTimer = setTimeout(() => video.classList.add('flat'), 400);
+        restAfter(4000);
+      });
+
+      $('#rescan').addEventListener('click', () => {
+        $('#rescan').hidden = true;
         $('#scan-hint').hidden = false;
-        video.pause();
+        arSystem().unpause();
+        restAfter(15000);
+      });
+
+      // Phones pause video when the page is hidden, so carry on when it comes back
+      document.addEventListener('visibilitychange', () => {
+        if (!started) return;
+        if (document.hidden) video.pause();
+        else playVideo();
       });
     </script>
   </body>
